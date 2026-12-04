@@ -123,9 +123,18 @@ export default function AuthForm({ isLogin, setIsLogin, isEmailFormVisible, setI
   
   async function handleGoogleLogin() {
     console.log('✅ [LOGIN] Authenticated. Redirecting to profile...');
-    setOverlayActive(false);
-    setMode(null);
+
+    // Conserver l'état de chargement du formulaire.
+    setGoogleLoginLoading(true);
+
+    // Lancer immédiatement la navigation vers Discover.
     router.push('/discover?triggerSearch=true');
+
+    // Garder la vidéo ImageKit visible 2 secondes supplémentaires.
+    setTimeout(() => {
+      setOverlayActive(false);
+      setMode(null);
+    }, 2000);
   }
 
   // --- UNIFIED FUNCTION (NOW IN USE) ---
