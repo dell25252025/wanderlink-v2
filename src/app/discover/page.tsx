@@ -247,14 +247,15 @@ function DiscoverClient() {
     }, [currentUser, userProfile, currentFilters, searchCount, incrementSearchCount, triggerAdShowOnSearch, router, toast]);
 
     useEffect(() => {
-        if (filtersLoaded && userProfile && !hasTriggeredAutoSearch.current) {
-            hasTriggeredAutoSearch.current = true;
-            const isNewProfile = searchParams.get('newProfile') === 'true';
-            if (isNewProfile && !userProfile.discoverFilters) {
+        if (currentUser && userProfile && filtersLoaded && !hasTriggeredAutoSearch.current) {
+            const isNewProfile = searchParams.get('newProfile') === 'true' && !userProfile.discoverFilters;
+            const shouldTriggerSearch = searchParams.get('triggerSearch') === 'true';
+            if (isNewProfile || shouldTriggerSearch) {
+                hasTriggeredAutoSearch.current = true;
                 handleSearch();
             }
         }
-    }, [filtersLoaded, userProfile, searchParams, handleSearch]);
+    }, [currentUser, userProfile, filtersLoaded, searchParams, handleSearch]);
     
     const uniformSelectClass = "w-3/5 md:w-[45%] h-9 text-sm";
 

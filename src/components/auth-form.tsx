@@ -62,8 +62,18 @@ export default function AuthForm({ isLogin, setIsLogin, isEmailFormVisible, setI
     try {
       if (isLogin) {
         const loginValues = values as z.infer<typeof loginSchema>;
-        await signInWithEmailAndPassword(auth, loginValues.email, loginValues.password);
+        const userCredential = await signInWithEmailAndPassword(auth, loginValues.email, loginValues.password);
         toast({ title: 'Connexion réussie !', description: 'Heureux de vous revoir.' });
+        try {
+          const userDocRef = doc(db, 'users', userCredential.user.uid);
+          const userDocSnap = await getDoc(userDocRef);
+          if (userDocSnap.exists() && userDocSnap.data().onboardingCompleted === true) {
+            router.push('/discover?triggerSearch=true');
+            return;
+          }
+        } catch (firestoreError) {
+          console.error("Échec de la vérification du profil post-connexion, redirection par défaut.", firestoreError);
+        }
         if (onSuccess) onSuccess(); else router.push('/');
       } else {
         const signupValues = values as z.infer<typeof signupSchema>;
@@ -113,7 +123,9 @@ export default function AuthForm({ isLogin, setIsLogin, isEmailFormVisible, setI
   
   async function handleGoogleLogin() {
     console.log('✅ [LOGIN] Authenticated. Redirecting to profile...');
-    if (typeof window !== 'undefined') { window.location.href = '/profile'; }
+    setOverlayActive(false);
+    setMode(null);
+    router.push('/discover?triggerSearch=true');
   }
 
   // --- UNIFIED FUNCTION (NOW IN USE) ---
