@@ -130,11 +130,11 @@ export default function AuthForm({ isLogin, setIsLogin, isEmailFormVisible, setI
     // Lancer immédiatement la navigation vers Discover.
     router.push('/discover?triggerSearch=true');
 
-    // Garder la vidéo ImageKit visible 2 secondes supplémentaires.
+    // Garder la vidéo ImageKit visible 5 secondes supplémentaires.
     setTimeout(() => {
       setOverlayActive(false);
       setMode(null);
-    }, 2000);
+    }, 5000);
   }
 
   // --- UNIFIED FUNCTION (NOW IN USE) ---
