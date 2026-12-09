@@ -56,7 +56,7 @@ export default function GoogleOnboardingPage() {
           
           const permissionsToRequest = [
             'android.permission.RECORD_AUDIO',
-            'android.permission.BLUETOETOOTH_SCAN',
+            'android.permission.BLUETOOTH_SCAN',
             'android.permission.BLUETOOTH_CONNECT'
           ];
 
@@ -93,11 +93,13 @@ export default function GoogleOnboardingPage() {
         throw new Error(result.error || "La mise à jour du profil a échoué.");
       }
       
-      toast({
-        title: 'Profil complété !',
-        description: "Bienvenue sur WanderLink.",
-      });
-      router.push('/');
+      // Redirection corrigée après la sauvegarde réussie
+      const params = new URLSearchParams();
+      params.append('id', currentUser.uid);
+      params.append('source', 'onboarding');
+      params.append('intention', intention);
+
+      router.push(`/profile/edit?${params.toString()}`);
 
     } catch (error) {
       console.error('Failed to update profile:', error);
