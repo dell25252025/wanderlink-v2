@@ -10,25 +10,29 @@ import { cn } from "@/lib/utils";
 
 const intentions = [
   {
-    id: "50/50",
+    id: "50-50",
+    value: "50/50",
     title: "50/50",
     description: "Chacun paie sa part, les dépenses sont partagées.",
     icon: Scale,
   },
   {
     id: "sponsoring",
+    value: "Sponsor",
     title: "Je sponsorise",
     description: "Vous invitez et prenez en charge les frais du voyage.",
     icon: DollarSign,
   },
   {
     id: "sponsor",
+    value: "Sponsorisé",
     title: "Je suis sponsorisé(e)",
     description: "Vous êtes invité(e) et vos frais sont pris en charge.",
     icon: Gift,
   },
   {
     id: "group-travel",
+    value: "Groupe",
     title: "Voyage en groupe",
     description: "Rejoignez ou créez un voyage avec plusieurs personnes.",
     icon: Users,
@@ -79,9 +83,9 @@ export default function Step4() {
                 key={intention.id}
                 className={cn(
                   "cursor-pointer",
-                  watchedIntention === intention.title ? "border-primary ring-2 ring-primary" : "border-border"
+                  watchedIntention === intention.value ? "border-primary ring-2 ring-primary" : "border-border"
                 )}
-                onClick={() => setValue("intention", intention.title, { shouldValidate: true })}
+                onClick={() => setValue("intention", intention.value, { shouldValidate: true })}
               >
                 <CardHeader className="flex flex-row items-center gap-4 p-4">
                   <intention.icon className="h-8 w-8 flex-shrink-0" />
