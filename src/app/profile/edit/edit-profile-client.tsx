@@ -68,11 +68,9 @@ export default function EditProfileClientPage() {
     const searchParams = useSearchParams();
     const profileId = searchParams.get('id');
     const source = searchParams.get('source');
-    const intentionFromUrl = searchParams.get('intention');
     const { toast } = useToast();
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [authLoading, setAuthLoading] = useState(true);
-    const [profileLoading, setProfileLoading] = useState(true); // Keep loading state
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -97,7 +95,7 @@ export default function EditProfileClientPage() {
             flexibleDates: false,
             travelStyle: 'Tous',
             activities: 'Toutes',
-            intention: undefined, // Initialize as undefined
+            intention: undefined,
         },
     });
 
@@ -112,55 +110,34 @@ export default function EditProfileClientPage() {
                 const fetchProfile = async () => {
                     try {
                         const profileData = await getUserProfile(user.uid);
-                        const intentionFromUrl = searchParams.get('intention'); // Re-read inside useEffect
-
-                        if (profileData) {
-                            // Existing user: merge data from DB and URL
-                            const defaults = {
-                                firstName: profileData.firstName || '',
-                                age: profileData.age,
-                                gender: profileData.gender,
-                                profilePictures: profileData.profilePictures || [],
-                                bio: profileData.bio || '',
-                                languages: profileData.languages || [],
-                                location: profileData.location || '',
-                                height: profileData.height,
-                                weight: profileData.weight,
-                                tobacco: profileData.tobacco,
-                                alcohol: profileData.alcohol,
-                                cannabis: profileData.cannabis,
-                                destination: profileData.destination || 'Toutes',
-                                dates: {
-                                    from: profileData.dates?.from ? new Date(profileData.dates.from) : undefined,
-                                    to: profileData.dates?.to ? new Date(profileData.dates.to) : undefined,
-                                },
-                                flexibleDates: profileData.flexibleDates || false,
-                                travelStyle: profileData.travelStyle || 'Tous',
-                                activities: profileData.activities || 'Toutes',
-                                // Prioritize existing value, but fall back to URL param
-                                intention: profileData.intention || intentionFromUrl || '',
-                            };
-                            reset(defaults);
-                        } else {
-                            // New user: only source of truth is the URL param
-                            reset({ 
-                                intention: intentionFromUrl || '',
-                                // Set other fields to empty defaults to ensure they are controlled
-                                firstName: '',
-                                profilePictures: [],
-                                languages: [],
-                                location: '',
-                                bio: '',
-                                destination: 'Toutes',
-                                travelStyle: 'Tous',
-                                activities: 'Toutes',
-                                flexibleDates: false,
-                             });
-                        }
+                        const intentionFromUrl = searchParams.get('intention');
+                        
+                        const defaults = {
+                            firstName: profileData?.firstName || '',
+                            age: profileData?.age,
+                            gender: profileData?.gender,
+                            profilePictures: profileData?.profilePictures || [],
+                            bio: profileData?.bio || '',
+                            languages: profileData?.languages || [],
+                            location: profileData?.location || '',
+                            height: profileData?.height,
+                            weight: profileData?.weight,
+                            tobacco: profileData?.tobacco,
+                            alcohol: profileData?.alcohol,
+                            cannabis: profileData?.cannabis,
+                            destination: profileData?.destination || 'Toutes',
+                            dates: {
+                                from: profileData?.dates?.from ? new Date(profileData.dates.from) : undefined,
+                                to: profileData?.dates?.to ? new Date(profileData.dates.to) : undefined,
+                            },
+                            flexibleDates: profileData?.flexibleDates || false,
+                            travelStyle: profileData?.travelStyle || 'Tous',
+                            activities: profileData?.activities || 'Toutes',
+                            intention: profileData?.intention || intentionFromUrl || '',
+                        };
+                        reset(defaults);
                     } catch (error) {
                        console.error("Failed to fetch profile:", error);
-                    } finally {
-                        setProfileLoading(false);
                     }
                 };
                 fetchProfile();
@@ -170,7 +147,7 @@ export default function EditProfileClientPage() {
             setAuthLoading(false);
         });
         return () => unsubscribe();
-    }, [router, profileId, reset, searchParams]); // Added searchParams to dependency array
+    }, [router, profileId, reset, searchParams]);
 
     const handleAddPictureFromDataUrl = async (dataUrl: string) => {
       if (!currentUser) return;
@@ -184,7 +161,7 @@ export default function EditProfileClientPage() {
           throw new Error(result.error || 'Upload failed');
         }
       } catch (error) {
-        toast({ variant: "destructive", title: "Erreur d'upload", description: "Une photo n\'a pas pu être ajoutée." });
+        toast({ variant: "destructive", title: "Erreur d'upload", description: "Une photo n'a pas pu être ajoutée." });
       } finally {
         setIsUploading(false);
       }
@@ -291,7 +268,7 @@ export default function EditProfileClientPage() {
         }
     };
 
-    if (authLoading || profileLoading) {
+    if (authLoading) {
         return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-12 w-12 animate-spin text-primary" /></div>;
     }
 

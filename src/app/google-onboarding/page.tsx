@@ -93,7 +93,6 @@ export default function GoogleOnboardingPage() {
         throw new Error(result.error || "La mise à jour du profil a échoué.");
       }
       
-      // Redirection corrigée après la sauvegarde réussie
       const params = new URLSearchParams();
       params.append('id', currentUser.uid);
       params.append('source', 'onboarding');
