@@ -48,3 +48,16 @@ export const formSchema = z.object({
 });
 
 export type FormData = z.infer<typeof formSchema>;
+
+// Schéma plus strict pour la page d'édition de profil
+export const editProfileSchema = formSchema.extend({
+  age: z.coerce
+    .number({ required_error: "L'âge est requis.", invalid_type_error: 'L\'âge doit être un nombre.' })
+    .min(18, 'Vous devez avoir au moins 18 ans.')
+    .max(99, 'L\'âge doit être inférieur à 100 ans.'),
+  gender: z.string().min(1, { message: "Veuillez renseigner votre genre." }),
+  profilePictures: z.array(z.string().min(5, { message: "Une URL de photo est invalide." })).min(1, { message: "Veuillez ajouter au moins une photo." }),
+  intention: z.string().min(1, "Veuillez spécifier une intention."),
+});
+
+export type EditProfileFormData = z.infer<typeof editProfileSchema>;

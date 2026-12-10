@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { getUserProfile, updateUserProfile, addProfilePicture, removeProfilePicture } from '@/lib/firebase-actions';
-import { formSchema, type FormData } from '@/lib/schema';
+import { editProfileSchema, type EditProfileFormData } from '@/lib/schema';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
@@ -75,8 +75,8 @@ export default function EditProfileClientPage() {
     const [isUploading, setIsUploading] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const methods = useForm<FormData>({
-        resolver: zodResolver(formSchema),
+    const methods = useForm<EditProfileFormData>({
+        resolver: zodResolver(editProfileSchema),
         defaultValues: {
             firstName: '',
             age: undefined,
@@ -224,7 +224,7 @@ export default function EditProfileClientPage() {
         }
     };
 
-    const onSubmit = async (data: FormData) => {
+    const onSubmit = async (data: EditProfileFormData) => {
         if (!currentUser) return;
         setIsSubmitting(true);
 
