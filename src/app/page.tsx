@@ -1,5 +1,5 @@
 'use client';
-
+import { createPortal } from 'react-dom';
 import { Suspense, useEffect, useState } from 'react';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
@@ -12,14 +12,13 @@ import { useToast } from '@/hooks/use-toast';
 import type { DocumentData } from 'firebase/firestore';
 import DiscoverClientPage from '@/app/discover/discover-client-page';
 
+
 function AuthenticatedHomePage({ user }: { user: User }) {
   const { toast } = useToast();
   const [currentUserProfile, setCurrentUserProfile] = useState<DocumentData | null>(null);
   const [initialProfiles, setInitialProfiles] = useState<DocumentData[]>([]);
   const [profilesLoading, setProfilesLoading] = useState(true);
 
-  // SOLUTION: Ce hook ne doit s'exécuter qu'UNE SEULE FOIS au montage.
-  // Les dépendances ont été retirées pour empêcher les ré-exécutions.
   useEffect(() => {
     getUserProfile(user.uid).then(setCurrentUserProfile);
     
@@ -56,27 +55,35 @@ function AuthenticatedHomePage({ user }: { user: User }) {
   );
 }
 
+
 function ConditionalHome() {
   const [currentUserAuth, setCurrentUserAuth] = useState<User | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const router = useRouter();
-  const [showOverlay, setShowOverlay] = useState(false);
+
+  const [isMounted, setIsMounted] = useState(false);
+  const [showWelcomeOverlay, setShowWelcomeOverlay] = useState(false);
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (sessionStorage.getItem('showWelcomeOverlay') === 'true') {
-      setShowOverlay(true);
-      
-      timer = setTimeout(() => {
-        setShowOverlay(false);
-        sessionStorage.removeItem('showWelcomeOverlay');
-      }, 3000);
-    }
-    
-    return () => {
-      if (timer) clearTimeout(timer);
-    };
+    setIsMounted(true);
   }, []);
+
+  // Logique de l'overlay : se déclenche après la fin de l'authentification.
+  useEffect(() => {
+    if (loadingAuth || !currentUserAuth) return;
+
+    if (sessionStorage.getItem('showWelcomeOverlay') === 'true') {
+      setShowWelcomeOverlay(true);
+      const timer = setTimeout(() => {
+        setShowWelcomeOverlay(false);
+        sessionStorage.removeItem('showWelcomeOverlay');
+      }, 5000);
+
+      return () => clearTimeout(timer); // Nettoyage
+    }
+  }, [loadingAuth, currentUserAuth]);
+  
+  // --- FIN DE LA LOGIQUE DE L'OVERLAY ---
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -92,14 +99,16 @@ function ConditionalHome() {
     }
   }, [loadingAuth, currentUserAuth, router]);
 
+  const overlayJsx = showWelcomeOverlay ? (
+    <div className="fixed inset-0 bg-background z-[9999] flex flex-col items-center justify-center">
+      <Loader2 className="h-16 w-16 animate-spin text-primary" />
+      <p className="mt-4 text-lg text-foreground">Chargement des profils...</p>
+    </div>
+  ) : null;
+
   return (
     <>
-      {showOverlay && (
-        <div className="fixed inset-0 bg-background z-50 flex flex-col items-center justify-center">
-          <Loader2 className="h-16 w-16 animate-spin text-primary" />
-          <p className="mt-4 text-lg text-foreground">Chargement des profils...</p>
-        </div>
-      )}
+      {isMounted && overlayJsx ? createPortal(overlayJsx, document.body) : null}
 
       {loadingAuth ? (
         <div className="flex h-screen w-full flex-col items-center justify-center bg-background">
@@ -117,5 +126,6 @@ function ConditionalHome() {
     </>
   );
 }
+
 
 export default ConditionalHome;
