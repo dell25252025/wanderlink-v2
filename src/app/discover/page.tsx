@@ -251,6 +251,9 @@ function DiscoverClient() {
             const isNewProfile = searchParams.get('newProfile') === 'true' && !userProfile.discoverFilters;
             const shouldTriggerSearch = searchParams.get('triggerSearch') === 'true';
             if (isNewProfile || shouldTriggerSearch) {
+                if (isNewProfile) {
+                    sessionStorage.setItem('showWelcomeOverlay', 'true');
+                }
                 hasTriggeredAutoSearch.current = true;
                 handleSearch();
             }

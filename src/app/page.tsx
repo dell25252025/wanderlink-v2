@@ -60,6 +60,23 @@ function ConditionalHome() {
   const [currentUserAuth, setCurrentUserAuth] = useState<User | null>(null);
   const [loadingAuth, setLoadingAuth] = useState(true);
   const router = useRouter();
+  const [showOverlay, setShowOverlay] = useState(false);
+
+  useEffect(() => {
+    let timer: NodeJS.Timeout;
+    if (sessionStorage.getItem('showWelcomeOverlay') === 'true') {
+      setShowOverlay(true);
+      
+      timer = setTimeout(() => {
+        setShowOverlay(false);
+        sessionStorage.removeItem('showWelcomeOverlay');
+      }, 3000);
+    }
+    
+    return () => {
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -75,26 +92,29 @@ function ConditionalHome() {
     }
   }, [loadingAuth, currentUserAuth, router]);
 
-  if (loadingAuth) {
-    return (
-      <div className="flex h-screen w-full flex-col items-center justify-center bg-background">
-        <Loader2 className="h-16 w-16 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  if (currentUserAuth) {
-    return (
-      <Suspense fallback={<div className="flex h-screen w-full flex-col items-center justify-center bg-background"><Loader2 className="h-16 w-16 animate-spin text-primary" /></div>}>
-        <AuthenticatedHomePage user={currentUserAuth} />
-      </Suspense>
-    );
-  }
-  
   return (
-      <div className="flex h-screen w-full flex-col items-center justify-center bg-background">
-        <Loader2 className="h-16 w-16 animate-spin text-primary" />
-      </div>
+    <>
+      {showOverlay && (
+        <div className="fixed inset-0 bg-background z-50 flex flex-col items-center justify-center">
+          <Loader2 className="h-16 w-16 animate-spin text-primary" />
+          <p className="mt-4 text-lg text-foreground">Chargement des profils...</p>
+        </div>
+      )}
+
+      {loadingAuth ? (
+        <div className="flex h-screen w-full flex-col items-center justify-center bg-background">
+          <Loader2 className="h-16 w-16 animate-spin text-primary" />
+        </div>
+      ) : currentUserAuth ? (
+        <Suspense fallback={<div className="flex h-screen w-full flex-col items-center justify-center bg-background"><Loader2 className="h-16 w-16 animate-spin text-primary" /></div>}>
+          <AuthenticatedHomePage user={currentUserAuth} />
+        </Suspense>
+      ) : (
+        <div className="flex h-screen w-full flex-col items-center justify-center bg-background">
+          <Loader2 className="h-16 w-16 animate-spin text-primary" />
+        </div>
+      )}
+    </>
   );
 }
 
