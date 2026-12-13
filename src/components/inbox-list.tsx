@@ -30,6 +30,7 @@ interface EnrichedChat extends Chat {
   otherParticipant: {
     id: string;
     firstName?: string;
+    lastName?: string;
     profilePictures?: string[];
     isOnline?: boolean;
   };
@@ -132,7 +133,7 @@ const ChatListItem = ({ chat }: { chat: EnrichedChat }) => {
 };
 
 // Main component to display the list of chats
-export default function InboxList() {
+export default function InboxList({ searchTerm }: { searchTerm: string }) {
   const [chats, setChats] = useState<EnrichedChat[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUser] = useAuthState(auth);
@@ -212,6 +213,7 @@ export default function InboxList() {
               otherParticipant: {
                 id: otherParticipantId!,
                 firstName: otherParticipantData.firstName,
+                lastName: otherParticipantData.lastName,
                 profilePictures: otherParticipantData.profilePictures,
                 isOnline: false,
               },
@@ -260,9 +262,19 @@ export default function InboxList() {
     return <div className="text-center text-muted-foreground pt-10">Aucune conversation.</div>;
   }
 
+  const filteredChats = chats.filter(chat => {
+    if (!searchTerm) return true;
+    const term = searchTerm.toLowerCase();
+    const firstName = chat.otherParticipant?.firstName?.toLowerCase() || '';
+    const lastName = chat.otherParticipant?.lastName?.toLowerCase() || '';
+    const fullName = `${firstName} ${lastName}`.trim();
+
+    return firstName.includes(term) || lastName.includes(term) || fullName.includes(term);
+  });
+
   return (
     <ul className="divide-y divide-border">
-      {chats.map(chat => (
+      {filteredChats.map(chat => (
         <ChatListItem key={chat.id} chat={chat} />
       ))}
     </ul>
