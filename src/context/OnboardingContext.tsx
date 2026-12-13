@@ -10,6 +10,8 @@ interface OnboardingContextType {
   setMode: (mode: OnboardingMode) => void;
   isOverlayActive: boolean;
   setOverlayActive: (isActive: boolean) => void;
+  isNewProfileLoading: boolean;
+  setIsNewProfileLoading: (isLoading: boolean) => void;
 }
 
 const OnboardingContext = createContext<OnboardingContextType | undefined>(undefined);
@@ -17,12 +19,15 @@ const OnboardingContext = createContext<OnboardingContextType | undefined>(undef
 export function OnboardingProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<OnboardingMode>(null);
   const [isOverlayActive, setOverlayActive] = useState(false);
+  const [isNewProfileLoading, setIsNewProfileLoading] = useState(false);
 
   const value = {
     mode,
     setMode,
     isOverlayActive,
     setOverlayActive,
+    isNewProfileLoading,
+    setIsNewProfileLoading,
   };
 
   return (

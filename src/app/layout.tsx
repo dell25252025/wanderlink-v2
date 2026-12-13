@@ -18,6 +18,7 @@ import { NavigationProvider } from '@/context/navigation-context';
 import NavigationExecutor from '@/components/navigation-executor';
 import AdMobSetup from '@/components/admob-setup';
 import { AdProvider } from '@/context/ad-context';
+import { NewProfileLoader } from '@/components/NewProfileLoader'; // Ajout de l'import
 
 const poppins = Poppins({
   subsets: ['latin'],
@@ -83,6 +84,7 @@ export default function RootLayout({
                     <BackButtonHandler />
                     <CallManager />
                     <OnboardingOverlay />
+                    <NewProfileLoader />
                     <NotificationHandler />
                     <NavigationExecutor />
                     <main>{children}</main>
