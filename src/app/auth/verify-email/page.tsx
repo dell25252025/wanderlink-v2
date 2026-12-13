@@ -24,7 +24,7 @@ export default function VerifyEmailPage() {
       return;
     }
     if (!currentUser) {
-      router.replace('/signup');
+      router.replace('/login');
       return;
     }
 
@@ -104,7 +104,7 @@ export default function VerifyEmailPage() {
 
   const handleSignOut = async () => {
     await signOut(auth);
-    router.push('/signup');
+    router.push('/login');
   };
 
   if (loading || !currentUser) {
