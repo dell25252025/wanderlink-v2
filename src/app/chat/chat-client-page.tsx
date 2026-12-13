@@ -491,7 +491,7 @@ export default function ChatClientPage({ otherUserId }: { otherUserId: string })
     ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach(type => window.addEventListener(type, interactionHandler, true));
     if (window.visualViewport) ['resize', 'scroll'].forEach(type => window.visualViewport!.addEventListener(type, visualViewportHandler));
     const scrollContainer = scrollContainerRef.current;
-    if (scrollContainer) scrollContainer.addEventListener('scroll', scrollHandler, { passive: true });
+    if (scrollContainer) scrollContainer.addEventListener('scroll', { passive: true });
     mutationObserver.observe(document.body, { childList: true, subtree: true });
 
     return () => {
@@ -1094,8 +1094,7 @@ export default function ChatClientPage({ otherUserId }: { otherUserId: string })
     const messageRef = doc(db, 'chats', chatId, 'messages', messageToDelete.id);
     const chatRef = doc(db, 'chats', chatId);
     try {
-        // MODIFIED: Added a security check to NOT delete images from ImageKit.
-        if (messageToDelete.imageUrl && !messageToDelete.imageUrl.startsWith("https://ik.imagekit.io")) {
+        if (messageToDelete.imageUrl && messageToDelete.imageUrl.includes("firebasestorage.googleapis.com")) {
              await deleteObject(ref(storage, messageToDelete.imageUrl));
         }
         if (messageToDelete.audioUrl) { await deleteObject(ref(storage, messageToDelete.audioUrl)); }
