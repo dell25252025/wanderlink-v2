@@ -26,7 +26,7 @@ import { travelIntentions, travelStyles, travelActivities } from '@/lib/options'
 import { Separator } from '@/components/ui/separator';
 import { Capacitor } from '@capacitor/core';
 import { Camera, CameraSource, CameraResultType } from '@capacitor/camera';
-
+import { useOnboarding } from '@/context/OnboardingContext';
 
 const MAX_PHOTOS = 6;
 
@@ -69,6 +69,7 @@ export default function EditProfileClientPage() {
     const profileId = searchParams.get('id');
     const source = searchParams.get('source');
     const { toast } = useToast();
+    const { setIsNewProfileLoading } = useOnboarding();
     const [currentUser, setCurrentUser] = useState<User | null>(null);
     const [authLoading, setAuthLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -253,6 +254,7 @@ export default function EditProfileClientPage() {
                 const result = await updateUserProfile(currentUser.uid, dataToSubmit);
                 if (!result.success) throw new Error(result.error);
                 toast({ title: 'Profil finalisé avec succès !', description: 'Bienvenue sur WanderLink !' });
+                setIsNewProfileLoading(true);
                 router.push('/discover?newProfile=true');
             } else {
                 const result = await updateUserProfile(currentUser.uid, sanitizedData);
