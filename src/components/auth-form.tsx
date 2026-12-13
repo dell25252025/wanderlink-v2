@@ -48,7 +48,7 @@ export default function AuthForm({ isLogin, setIsLogin, isEmailFormVisible, setI
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
-  const { setMode, setOverlayActive } = useOnboarding();
+  const { setMode, setOverlayActive, setIsNewProfileLoading } = useOnboarding();
 
   const form = useForm({
     resolver: zodResolver(isLogin ? loginSchema : signupSchema),
@@ -68,6 +68,7 @@ export default function AuthForm({ isLogin, setIsLogin, isEmailFormVisible, setI
           const userDocRef = doc(db, 'users', userCredential.user.uid);
           const userDocSnap = await getDoc(userDocRef);
           if (userDocSnap.exists() && userDocSnap.data().onboardingCompleted === true) {
+            setIsNewProfileLoading(true);
             router.push('/discover?triggerSearch=true');
             return;
           }
