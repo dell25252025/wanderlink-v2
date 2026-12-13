@@ -35,7 +35,7 @@ const GifPicker = dynamic(
   () => import('@/components/gif-picker').then(mod => mod.GifPicker),
   {
     ssr: false,
-    loading: () => <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>,
+    loading: () => <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>,
   }
 );
 
@@ -1512,7 +1512,7 @@ const takePicture = useCallback(async (source: CameraSource) => {
             // --- END: Existing Functional Code ---
         }}
       >
-        {loadingMessages ? <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>
+        {loadingMessages ? <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
         : messages.length === 0 ? <div className="p-4 text-center text-muted-foreground">Commencez la conversation !</div>
         : <div 
             ref={messagesContainerRef} 
@@ -1536,7 +1536,7 @@ const takePicture = useCallback(async (source: CameraSource) => {
                     setShowReactionPopoverFor={setShowReactionPopoverFor}
                 />
             ))}
-            {isUploading && <div className="flex justify-end pt-2"><div className="p-2 rounded-2xl bg-primary/50"><Loader2 className="h-6 w-6 animate-spin" /></div></div>}
+            {isUploading && <div className="flex justify-end pt-2"><div className="p-2 rounded-2xl bg-primary/50"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></div>}
              <div ref={messagesEndRef} />
         </div>}
       </main>
@@ -1642,7 +1642,7 @@ const takePicture = useCallback(async (source: CameraSource) => {
                     <TabsContent value="sticker" className="flex-grow overflow-y-auto p-4 relative">
                         {isSendingSticker && (
                             <div className="absolute inset-0 bg-background/50 flex items-center justify-center z-10">
-                                <Loader2 className="h-8 w-8 animate-spin" />
+                                <Loader2 className="h-8 w-8 animate-spin text-primary" />
                             </div>
                         )}
                         <div className="space-y-4">
