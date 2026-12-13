@@ -46,7 +46,7 @@ function ProfileCreationForm() {
   const router = useRouter();
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  const { mode, setMode, setOverlayActive } = useOnboarding(); // Use the context
+  const { mode, setMode, setOverlayActive, setIsNewProfileLoading } = useOnboarding();
 
   const methods = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -179,13 +179,14 @@ function ProfileCreationForm() {
       const result = await createUserProfile(currentUser.uid, data);
       if (!result.success || !result.id) { throw new Error(result.error || "La création du profil a échoué."); }
       toast({ title: 'Profil créé avec succès !', description: "Bienvenue sur WanderLink !" });
+      setIsNewProfileLoading(true);
       router.push('/discover?newProfile=true');
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'Une erreur inconnue est survenue.';
       toast({ variant: 'destructive', title: 'Erreur lors de la création du profil', description: msg });
       setIsSubmitting(false);
     }
-  }, [currentUser, router, toast, isSubmitting]);
+  }, [currentUser, router, toast, isSubmitting, setIsNewProfileLoading]);
 
   const handleGoogleOnboardingSubmit = useCallback(async () => {
     if (isSubmitting) return;
