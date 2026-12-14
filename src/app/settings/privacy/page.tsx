@@ -33,7 +33,7 @@ export default function PrivacySettingsPage() {
         setPhotoVisibility(privacySettings.photoVisibility || 'all');
         setMessagingPolicy(privacySettings.messagingPolicy || 'all');
         setFriendRequestPolicy(privacySettings.friendRequestPolicy || 'all');
-        setVideoCallPolicy(privacySettings.videoCalls || 'all'); // Ajout
+        setVideoCallPolicy(privacySettings.videoCalls || 'friends'); // Ajout
       }
     });
 
