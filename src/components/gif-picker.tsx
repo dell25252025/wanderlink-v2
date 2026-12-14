@@ -53,7 +53,7 @@ export function GifPicker({ onGifSelect }: GifPickerProps) {
       </div>
       <div className="flex-1 flex items-center justify-center">
         {isPending ? (
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
         ) : gifs.length > 0 ? (
           <div className="grid grid-cols-3 gap-2 overflow-y-auto h-full w-full">
             {gifs.map((gif) => (
