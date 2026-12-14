@@ -14,13 +14,10 @@ import {
   FileText,
   Heart,
   MessageSquare,
-  Moon,
   Languages,
-  Crown,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { cn } from '@/lib/utils';
 
 const SettingsPage = () => {
@@ -155,15 +152,6 @@ const SettingsPage = () => {
 
       <main className="pt-12">
         <ul className="divide-y divide-border">
-            {/* Dark Mode Toggle */}
-            <li className="flex cursor-pointer items-center p-4 transition-colors hover:bg-muted/50">
-                <div className="mr-3 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-100 dark:bg-indigo-900/50">
-                    <Moon className="h-4 w-4 text-indigo-500" />
-                </div>
-                <span className="flex-1 text-sm text-card-foreground">Mode Sombre</span>
-                <ThemeToggle />
-            </li>
-
           {settingsItems.map((item) => {
             const content = (
               <div className="flex cursor-pointer items-center p-4 transition-colors">

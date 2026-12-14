@@ -74,8 +74,7 @@ export default function RootLayout({
                 <AdProvider>
                   <ThemeProvider
                     attribute="class"
-                    defaultTheme="system"
-                    enableSystem
+                    forcedTheme="dark"
                     disableTransitionOnChange
                   >
                     <CapacitorSetup />
