@@ -22,7 +22,7 @@ Object.defineProperty(exports, "onUserStatusChanged", { enumerable: true, get: f
 // NOUVEAU: Fonction pour la suppression de compte
 const user_deletion_1 = require("./user-deletion");
 Object.defineProperty(exports, "deleteUserAccount", { enumerable: true, get: function () { return user_deletion_1.deleteUserAccount; } });
-// NOUVEAU: Fonction pour le basculement de classe utilisateur
+// NOUVEAU: Fonction pour le statut de l'abonnement
 const users_1 = require("./users");
 Object.defineProperty(exports, "setUserClass", { enumerable: true, get: function () { return users_1.setUserClass; } });
 //# sourceMappingURL=index.js.map

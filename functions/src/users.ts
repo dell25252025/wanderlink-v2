@@ -6,7 +6,8 @@ import * as admin from "firebase-admin";
 // Ces UID ne sont pas sensibles car les vérifications sont faites côté serveur.
 const authorizedTestUIDs = [
     "K1k3N4n1p3g3P4d3T3j3f2B3e2A3d1c1",
-    "U1u2U3u4U5u6U7u8U9u0u1u2u3u4u5u6"
+    "U1u2U3u4U5u6U7u8U9u0u1u2u3u4u5u6",
+    "aB3cDeFgHiJkLmNoPqRsTuVwXyZ12345"
 ];
 
 export const setUserClass = functions.region("europe-west1").https.onCall(async (data, context) => {
