@@ -1,6 +1,6 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.deleteUserAccount = exports.onUserStatusChanged = exports.onUserDeleted = exports.onUserUpdated = exports.onUserCreated = exports.onNotificationCreated = exports.sendNewMessageNotification = exports.generateAgoraToken = void 0;
+exports.setUserClass = exports.deleteUserAccount = exports.onUserStatusChanged = exports.onUserDeleted = exports.onUserUpdated = exports.onUserCreated = exports.onNotificationCreated = exports.sendNewMessageNotification = exports.generateAgoraToken = void 0;
 const admin = require("firebase-admin");
 admin.initializeApp();
 // Importe et ré-exporte les fonctions individuellement pour un meilleur suivi
@@ -22,4 +22,7 @@ Object.defineProperty(exports, "onUserStatusChanged", { enumerable: true, get: f
 // NOUVEAU: Fonction pour la suppression de compte
 const user_deletion_1 = require("./user-deletion");
 Object.defineProperty(exports, "deleteUserAccount", { enumerable: true, get: function () { return user_deletion_1.deleteUserAccount; } });
+// NOUVEAU: Fonction pour le basculement de classe utilisateur
+const users_1 = require("./users");
+Object.defineProperty(exports, "setUserClass", { enumerable: true, get: function () { return users_1.setUserClass; } });
 //# sourceMappingURL=index.js.map

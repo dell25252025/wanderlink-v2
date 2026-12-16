@@ -24,3 +24,7 @@ export { onUserStatusChanged };
 // NOUVEAU: Fonction pour la suppression de compte
 import { deleteUserAccount } from "./user-deletion";
 export { deleteUserAccount };
+
+// NOUVEAU: Fonction pour le basculement de classe utilisateur
+import { setUserClass } from "./users";
+export { setUserClass };

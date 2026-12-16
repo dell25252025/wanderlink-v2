@@ -15,6 +15,7 @@ import {
   Heart,
   MessageSquare,
   Languages,
+  Star, // Ajout de l'icône Star
 } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
@@ -67,6 +68,14 @@ const SettingsPage = () => {
       href: '/settings/account',
       color: 'text-green-500',
       bgColor: 'bg-green-100 dark:bg-green-900/50',
+    },
+    // NOUVELLE SECTION ABONNEMENT
+    {
+      icon: Star,
+      label: 'Mon abonnement',
+      href: '/settings/subscription',
+      color: 'text-yellow-500',
+      bgColor: 'bg-yellow-100 dark:bg-yellow-900/50',
     },
     {
       icon: Languages,
