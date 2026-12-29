@@ -74,17 +74,18 @@ export default function CallPage() {
 
   const [isAudioMuted, setIsAudioMuted] = useState(false);
   const [isVideoMuted, setIsVideoMuted] = useState(false);
- 
+
   const isJoinedRef = useRef(false);
   const isLeavingRef = useRef(false);
   const callDataRef = useRef(callData);
-  const [localUserData, setLocalUserData] = useState<any>(null);
+  const [localUserData, setLocalUserData] = useState<any>(null); // For local user info
+  const [callerProfileData, setCallerProfileData] = useState<any>(null); // For call initiator's profile
   const [isRemoteVideoPublished, setIsRemoteVideoPublished] = useState(false);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const profileRetryTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
-      callDataRef.current = callData;
+    callDataRef.current = callData;
   }, [callData]);
 
   const leaveCall = useCallback(async (updateStatus: boolean) => {
@@ -102,106 +103,94 @@ export default function CallPage() {
     const currentCallData = callDataRef.current;
 
     if (updateStatus && currentCallData && currentUser && currentCallData.callerId === currentUser.uid && currentCallData.status === 'ringing') {
-        const { callerId, receiverId } = currentCallData;
-        const chatId = [callerId, receiverId].sort().join('_');
-        
+      const { callerId, receiverId } = currentCallData;
+      const chatId = [callerId, receiverId].sort().join('_');
+
+      try {
+        await Promise.all([
+          sendCallSystemMessage(chatId, callerId, receiverId, 'missed_call')
+        ]);
+
         try {
-            await Promise.all([
-                sendCallSystemMessage(chatId, callerId, receiverId, 'missed_call')
-            ]);
-            
-            try {
-                CallKit.dismissCall();
-            } catch (error) {
-                console.error('[CallKit.dismissCall Error]', error);
-            }
+          CallKit.dismissCall();
         } catch (error) {
-            console.error('[Missed Call Actions Error]', error);
+          console.error('[CallKit.dismissCall Error]', error);
         }
+      } catch (error) {
+        console.error('[Missed Call Actions Error]', error);
+      }
     }
 
     try {
-        for (const track of localTracks) {
-            track.stop();
-            track.close();
-        }
-        if (isJoinedRef.current) {
-            await client.leave();
-            isJoinedRef.current = false;
-        }
-        
-        if (updateStatus && channelName) {
-            const callDocRef = doc(db, 'calls', channelName);
-            await updateDoc(callDocRef, { status: 'ended' }).catch(e => console.error('Error ending call in db', e));
-        }
-    } catch (e) {
-        console.error("Error during leaveCall", e);
-    } finally {
-        setLocalTracks([]);
-        setRemoteUsers([]);
-        if (router) {
-            router.back();
-        }
-    }
-}, [localTracks, channelName, router, currentUser]);
+      for (const track of localTracks) {
+        track.stop();
+        track.close();
+      }
+      if (isJoinedRef.current) {
+        await client.leave();
+        isJoinedRef.current = false;
+      }
 
-  // 1. Charge le profil avec nouvelle tentative et protection contre les réponses asynchrones
+      if (updateStatus && channelName) {
+        const callDocRef = doc(db, 'calls', channelName);
+        await updateDoc(callDocRef, { status: 'ended' }).catch(e => console.error('Error ending call in db', e));
+      }
+    } catch (e) {
+      console.error("Error during leaveCall", e);
+    } finally {
+      setLocalTracks([]);
+      setRemoteUsers([]);
+      if (router) {
+        router.back();
+      }
+    }
+  }, [localTracks, channelName, router, currentUser]);
+
+  // --- LOGIC ADDITIONS/MODIFICATIONS START HERE ---
+
+  // 1. Get local user profile (for potential future use, no longer for timer)
   useEffect(() => {
     if (!currentUser || localUserData) {
       return;
     }
 
     let isActive = true;
-    let attemptCount = 0;
-    const maxAttempts = 3;
-    const retryDelay = 3000;
-
-    const fetchProfileWithRetries = () => {
-      getUserProfile(currentUser.uid)
-        .then(profile => {
-          if (!isActive) return;
-          if (profile) {
-            setLocalUserData(profile);
-          } else {
-            throw new Error("Le profil retourné est null, nouvelle tentative.");
-          }
-        })
-        .catch(error => {
-          if (!isActive) return;
-          attemptCount++;
-          if (attemptCount < maxAttempts) {
-            console.error(`Profil non trouvé ou erreur (tentative ${attemptCount}/${maxAttempts})...`);
-            profileRetryTimeoutRef.current = setTimeout(() => {
-              profileRetryTimeoutRef.current = null;
-              fetchProfileWithRetries();
-            }, retryDelay);
-          } else {
-            console.error("Nombre maximal de tentatives de chargement du profil atteint.", error.message);
-          }
-        });
-    };
-
-    fetchProfileWithRetries();
+    getUserProfile(currentUser.uid)
+      .then(profile => {
+        if (isActive && profile) {
+          setLocalUserData(profile);
+        }
+      })
+      .catch(error => {
+        if (isActive) {
+          console.error("Failed to fetch local user profile:", error.message);
+        }
+      });
 
     return () => {
       isActive = false;
-      if (profileRetryTimeoutRef.current) {
-        clearTimeout(profileRetryTimeoutRef.current);
-      }
     };
   }, [currentUser, localUserData]);
 
-  // 2. Démarre le minuteur principal lorsque les conditions sont réunies
+  // 2. Get the CALLER's profile to check their premium status
   useEffect(() => {
-    if (isRemoteVideoPublished && localUserData?.isPremium === false && !timerRef.current) {
-      console.log("Utilisateur gratuit confirmé et vidéo distante publiée. Démarrage du compteur de 10s.");
+    if (callData?.callerId && !callerProfileData) {
+      getUserProfile(callData.callerId).then(setCallerProfileData);
+    }
+  }, [callData, callerProfileData]);
+
+  // 3. Start the timer ONLY if the CALLER is not premium
+  useEffect(() => {
+    if (isRemoteVideoPublished && callerProfileData?.isPremium === false && !timerRef.current) {
+      console.log("Initiateur d'appel gratuit confirmé. Démarrage du compteur de 10s.");
       timerRef.current = setTimeout(() => {
         toast({ title: "La durée de l'appel gratuit est terminée." });
         leaveCall(true);
       }, 10000);
     }
-  }, [isRemoteVideoPublished, localUserData, leaveCall, toast]);
+  }, [isRemoteVideoPublished, callerProfileData, leaveCall, toast]);
 
+  // --- LOGIC ADDITIONS/MODIFICATIONS END HERE ---
 
   const joinChannel = useCallback(async (isVideoCall: boolean) => {
     if (!channelName || !currentUser || isJoinedRef.current) return;
@@ -266,29 +255,29 @@ export default function CallPage() {
         setCallData(data);
 
         if (data.status === 'ringing' && data.callerId === currentUser.uid && !isJoinedRef.current) {
-            ringingSound.play().catch(e => console.error("Ringing sound play failed", e));
+          ringingSound.play().catch(e => console.error("Ringing sound play failed", e));
         }
 
         if (!otherUserData) {
-            const otherId = data.callerId === currentUser.uid ? data.receiverId : data.callerId;
-            getUserProfile(otherId).then(setOtherUserData);
+          const otherId = data.callerId === currentUser.uid ? data.receiverId : data.callerId;
+          getUserProfile(otherId).then(setOtherUserData);
         }
 
-        switch(data.status) {
-            case 'active':
-                ringingSound.pause();
-                if (!isJoinedRef.current) {
-                    joinChannel(data.isVideo);
-                }
-                break;
-            case 'rejected':
-                toast({ title: "Appel refusé", description: "L'utilisateur a refusé l'appel.", variant: 'destructive' });
-                leaveCall(false);
-                break;
-            case 'ended':
-                toast({ title: "Appel terminé" });
-                leaveCall(false);
-                break;
+        switch (data.status) {
+          case 'active':
+            ringingSound.pause();
+            if (!isJoinedRef.current) {
+              joinChannel(data.isVideo);
+            }
+            break;
+          case 'rejected':
+            toast({ title: "Appel refusé", description: "L'utilisateur a refusé l'appel.", variant: 'destructive' });
+            leaveCall(false);
+            break;
+          case 'ended':
+            toast({ title: "Appel terminé" });
+            leaveCall(false);
+            break;
         }
       } else {
         toast({ title: "Appel introuvable", variant: 'destructive' });
@@ -297,12 +286,12 @@ export default function CallPage() {
     });
 
     return () => {
-        unsubscribe();
-        ringingSound.pause();
-        ringingSound.currentTime = 0;
-        if (isLeavingRef.current) {
-          leaveCall(true);
-        }
+      unsubscribe();
+      ringingSound.pause();
+      ringingSound.currentTime = 0;
+      if (isLeavingRef.current) {
+        leaveCall(true);
+      }
     }
   }, [channelName, currentUser, router, toast, joinChannel, leaveCall]);
 
@@ -323,76 +312,76 @@ export default function CallPage() {
 
   if (!callData || !otherUserData) {
     return (
-        <div className="flex h-screen w-full flex-col items-center justify-center bg-gray-900 text-white">
-            <Loader2 className="h-16 w-16 animate-spin" />
-            <p className="mt-4 text-lg">Préparation de l'appel...</p>
-        </div>
+      <div className="flex h-screen w-full flex-col items-center justify-center bg-gray-900 text-white">
+        <Loader2 className="h-16 w-16 animate-spin" />
+        <p className="mt-4 text-lg">Préparation de l'appel...</p>
+      </div>
     );
   }
 
   if (callData.status === 'ringing') {
-      const isReceiver = currentUser && callData.receiverId === currentUser.uid;
-      return (
-          <div className="flex h-screen w-full flex-col items-center justify-between bg-gray-900 text-white py-20">
-                <div className="text-center space-y-4">
-                    <Avatar className="w-24 h-24 mx-auto border-4 border-white/20">
-                        <AvatarImage src={otherUserData?.profilePictures?.[0]} />
-                        <AvatarFallback className="text-4xl bg-gray-700">{otherUserData?.firstName?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <h1 className="text-3xl font-bold">{otherUserData?.firstName}</h1>
-                    <p className="text-lg text-white/70">
-                        {isReceiver ? 'Appel entrant...' : 'Sonnerie en cours...'}
-                    </p>
-                </div>
-                <CallControls 
-                    onHangUp={() => leaveCall(true)} 
-                    onAccept={isReceiver ? () => acceptCall(channelName) : undefined}
-                    isRinging={true} 
-                    onToggleMic={()=>{}} 
-                    onToggleCamera={()=>{}} 
-                    isMicMuted={false} 
-                    isCameraOff={false} 
-                />
-          </div>
-      )
+    const isReceiver = currentUser && callData.receiverId === currentUser.uid;
+    return (
+      <div className="flex h-screen w-full flex-col items-center justify-between bg-gray-900 text-white py-20">
+        <div className="text-center space-y-4">
+          <Avatar className="w-24 h-24 mx-auto border-4 border-white/20">
+            <AvatarImage src={otherUserData?.profilePictures?.[0]} />
+            <AvatarFallback className="text-4xl bg-gray-700">{otherUserData?.firstName?.charAt(0)}</AvatarFallback>
+          </Avatar>
+          <h1 className="text-3xl font-bold">{otherUserData?.firstName}</h1>
+          <p className="text-lg text-white/70">
+            {isReceiver ? 'Appel entrant...' : 'Sonnerie en cours...'}
+          </p>
+        </div>
+        <CallControls
+          onHangUp={() => leaveCall(true)}
+          onAccept={isReceiver ? () => acceptCall(channelName) : undefined}
+          isRinging={true}
+          onToggleMic={() => { }}
+          onToggleCamera={() => { }}
+          isMicMuted={false}
+          isCameraOff={false}
+        />
+      </div>
+    )
   }
 
   return (
     <div className="relative h-screen w-full bg-black">
-        {/* Vidéo de l'utilisateur distant */}
-         <div className="h-full w-full absolute top-0 left-0">
-            {remoteUsers.map(user => (
-                <div key={user.uid} id={`remote-video-${user.uid}`} className="h-full w-full" />
-            ))}
+      {/* Vidéo de l'utilisateur distant */}
+      <div className="h-full w-full absolute top-0 left-0">
+        {remoteUsers.map(user => (
+          <div key={user.uid} id={`remote-video-${user.uid}`} className="h-full w-full" />
+        ))}
+      </div>
+
+      {(remoteUsers.length === 0 || (callData.isVideo && remoteUsers.every(u => !u.hasVideo))) && (
+        <div className="flex h-full w-full items-center justify-center">
+          <div className="text-center text-white space-y-4">
+            <Avatar className="w-24 h-24 mx-auto border-4 border-white/20">
+              <AvatarImage src={otherUserData?.profilePictures?.[0]} />
+              <AvatarFallback className="text-4xl bg-gray-700">{otherUserData?.firstName?.charAt(0)}</AvatarFallback>
+            </Avatar>
+            <p className="text-lg font-semibold">{otherUserData?.firstName}</p>
+            <p>En attente...</p>
+          </div>
         </div>
-        
-        {(remoteUsers.length === 0 || (callData.isVideo && remoteUsers.every(u => !u.hasVideo))) && (
-             <div className="flex h-full w-full items-center justify-center">
-                <div className="text-center text-white space-y-4">
-                     <Avatar className="w-24 h-24 mx-auto border-4 border-white/20">
-                        <AvatarImage src={otherUserData?.profilePictures?.[0]} />
-                        <AvatarFallback className="text-4xl bg-gray-700">{otherUserData?.firstName?.charAt(0)}</AvatarFallback>
-                    </Avatar>
-                    <p className="text-lg font-semibold">{otherUserData?.firstName}</p>
-                    <p>En attente...</p>
-                </div>
-            </div>
-        )}
+      )}
 
-        {callData.isVideo && (
-            <div className={`absolute top-4 right-4 h-48 w-36 bg-gray-800 border-2 border-gray-600 rounded-lg overflow-hidden transition-all duration-300 ${isVideoMuted ? 'opacity-0' : 'opacity-100'}`}>
-                <div id="local-video" className="h-full w-full"></div>
-            </div>
-        )}
+      {callData.isVideo && (
+        <div className={`absolute top-4 right-4 h-48 w-36 bg-gray-800 border-2 border-gray-600 rounded-lg overflow-hidden transition-all duration-300 ${isVideoMuted ? 'opacity-0' : 'opacity-100'}`}>
+          <div id="local-video" className="h-full w-full"></div>
+        </div>
+      )}
 
-        <CallControls
-          onHangUp={() => leaveCall(true)}
-          onToggleMic={toggleAudio}
-          onToggleCamera={toggleVideo}
-          isMicMuted={isAudioMuted}
-          isCameraOff={isVideoMuted}
-          isVideoCall={callData.isVideo}
-        />
+      <CallControls
+        onHangUp={() => leaveCall(true)}
+        onToggleMic={toggleAudio}
+        onToggleCamera={toggleVideo}
+        isMicMuted={isAudioMuted}
+        isCameraOff={isVideoMuted}
+        isVideoCall={callData.isVideo}
+      />
     </div>
   );
 }
